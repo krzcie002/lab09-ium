@@ -33,7 +33,7 @@ pipeline {
         RESULTS_PATH = 'results/wyniki.txt'
         METRICS_PATH = 'metrics.json'
 
-        MIN_ACCURACY = '0.8'
+        MIN_ACCURACY = '1.1'
 
         // Katalog cache z prawem zapisu dla użytkownika kontenera
         UV_CACHE_DIR = '/tmp/uv-cache'
