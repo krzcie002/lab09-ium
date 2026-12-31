@@ -8,4 +8,7 @@ __pycache__/
 models/
 results/
 .cache/
+prepared/
+model.pkl
+metrics.json
 lab08_IUM 1.pdf

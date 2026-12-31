@@ -1,46 +1,53 @@
 import os
 
 import joblib
+import pandas as pd
 from dotenv import load_dotenv
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from data_prep import DATA_PATH, RANDOM_SEED, TEST_SIZE, load_data, split_data
+from data_prep import (
+    DATA_PATH,
+    RANDOM_SEED,
+    load_data,
+    split_data,
+)
 
-# Wczytanie konfiguracji
 load_dotenv()
 
-
-def get_required_env(name):
-    value = os.getenv(name)
-
-    if value is None or value.strip() == "":
-        raise ValueError(f"Brak wymaganej zmiennej środowiskowej: {name}")
-
-    return value
-
-
-# Hiperparametry modelu pobierane z .env
-MODEL_TYPE = get_required_env("MODEL_TYPE")
-MODEL_MAX_ITER = int(get_required_env("MODEL_MAX_ITER"))
-MODEL_C = float(get_required_env("MODEL_C"))
-MODEL_SOLVER = get_required_env("MODEL_SOLVER")
-MODEL_PATH = get_required_env("MODEL_PATH")
+MODEL_TYPE = os.getenv("MODEL_TYPE", "logistic_regression")
+MODEL_MAX_ITER = int(os.getenv("MODEL_MAX_ITER", "1000"))
+MODEL_C = float(os.getenv("MODEL_C", "1.0"))
+MODEL_SOLVER = os.getenv("MODEL_SOLVER", "lbfgs")
+MODEL_PATH = os.getenv("MODEL_PATH", "model.pkl")
 
 
 def train_model():
-    """Trenuje model i zapisuje go na dysku."""
+    """Trenuje model na wcześniej przygotowanych danych."""
 
     if MODEL_TYPE != "logistic_regression":
         raise ValueError(f"Nieobsługiwany typ modelu: {MODEL_TYPE}")
 
-    df = load_data(DATA_PATH)
+    # Wczytanie przygotowanego zbioru treningowego
+    if os.path.exists("prepared/train.csv"):
+        train_df = pd.read_csv("prepared/train.csv")
 
-    X_train, X_test, y_train, _y_test = split_data(
-        df, test_size=TEST_SIZE, seed=RANDOM_SEED
-    )
+        X_train = train_df.drop(columns=["target"])
+        y_train = train_df["target"]
 
+        print("Wczytano wcześniej przygotowane dane treningowe.")
+
+    else:
+        # Alternatywnie wykorzystanie oryginalnego zbioru danych
+        df = load_data(DATA_PATH)
+
+        X_train, _, y_train, _ = split_data(
+            df,
+            seed=RANDOM_SEED,
+        )
+
+    # Przygotowanie pipeline'u
     model = Pipeline(
         [
             ("scaler", StandardScaler()),
@@ -56,17 +63,17 @@ def train_model():
         ]
     )
 
+    # Trenowanie modelu
     model.fit(X_train, y_train)
 
-    # Utworzenie katalogu na model, jeśli jeszcze nie istnieje
+    # Zapis modelu
     os.makedirs(os.path.dirname(MODEL_PATH) or ".", exist_ok=True)
-
     joblib.dump(model, MODEL_PATH)
 
-    print("Model został wytrenowany i zapisany.")
-    print(f"Ścieżka modelu: {MODEL_PATH}")
-    print(f"Rozmiar danych treningowych: {X_train.shape}")
-    print(f"Rozmiar danych testowych: {X_test.shape}")
+    print("Trenowanie modelu zakończone.")
+    print(f"Parametr C: {MODEL_C}")
+    print(f"Model zapisano w: {MODEL_PATH}")
+    print(f"Liczba próbek treningowych: {len(X_train)}")
 
     return model
 
